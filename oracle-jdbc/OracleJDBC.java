@@ -41,26 +41,31 @@ public class OracleJDBC {
     try (Statement stmt = connection.createStatement()) {
       stmt.executeUpdate(crIndexQ);
       System.out.println("Index created successfully on " + columnName);
+    } catch (SQLException e) {
+      if (e.getErrorCode() != 955) { // ORA-00955: the index is already there from an earlier run
+        throw e;
+      }
+      System.out.println("The index " + indexName + " already exists");
     }
   }
 
   public static void main(String[] args) {
-    try {
-      Class.forName("oracle.jdbc.driver.OracleDriver");
-      Connection connection = DriverManager.getConnection(
-          "jdbc:oracle:thin:@localhost:1521:orcl",
-          "user",
-          System.getenv("DB_PASSWORD"));
-      if (connection != null) {
-        System.out.println("Connected to Oracle DB!");
-        new OracleJDBC().createIndex(connection, "EMPLOYEE", "DNO", "IDX_EMPLOYEE_DNO");
-        new OracleJDBC().getEmployeDep(connection);
-        new OracleJDBC().explainPlan(connection);
-      } else {
-        System.out.println("Failed to connect to Oracle DB!");
-      }
-      connection.close();
-    } catch (ClassNotFoundException | SQLException e) {
+    // The connection details come from the environment, so no password is in the code
+    String url = System.getenv().getOrDefault("DB_URL", "jdbc:oracle:thin:@localhost:1521:orcl");
+    String user = System.getenv("DB_USER");
+    String password = System.getenv("DB_PASSWORD");
+    if (user == null || password == null) {
+      System.out.println("Set DB_USER and DB_PASSWORD first.");
+      System.exit(1);
+    }
+
+    try (Connection connection = DriverManager.getConnection(url, user, password)) {
+      System.out.println("Connected to Oracle DB!");
+      OracleJDBC app = new OracleJDBC();
+      app.createIndex(connection, "EMPLOYEE", "DNO", "IDX_EMPLOYEE_DNO");
+      app.getEmployeDep(connection);
+      app.explainPlan(connection);
+    } catch (SQLException e) {
       e.printStackTrace();
     }
   }

@@ -1,7 +1,5 @@
 package org.example;
 
-
-
 import org.apache.hadoop.conf.Configuration;
 import org.apache.hadoop.fs.Path;
 import java.io.IOException;
@@ -14,10 +12,9 @@ import java.util.HashSet;
 import org.apache.hadoop.io.Text;
 import org.apache.hadoop.mapreduce.lib.input.FileSplit;
 import java.util.Map;
+import java.util.Locale;
 import java.util.Set;
 import org.apache.hadoop.mapreduce.Job;
-
-
 
 public class Q4 {
 
@@ -34,7 +31,8 @@ public class Q4 {
 
             String[] words = value.toString().split("\\s+");  // Split the line into words
             for (String w : words) {
-                w = w.replaceAll("[^a-zA-Z0-9']+$", "").toLowerCase();  // Remove punctuation and convert to lowercase
+                // Remove punctuation from both ends and convert to lowercase (letters of any language are kept)
+                w = w.replaceAll("^[^\\p{L}\\p{N}]+|[^\\p{L}\\p{N}]+$", "").toLowerCase(Locale.ROOT);
                 if (!w.isEmpty()) {  // Ensure the word is not empty
                     word.set(w);  // Store the processed word
                     context.write(word, fileTag);  // Emit the word with its corresponding filename

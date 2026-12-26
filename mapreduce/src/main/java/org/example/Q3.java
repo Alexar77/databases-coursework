@@ -1,14 +1,13 @@
 package org.example;
 
-
-
 import org.apache.hadoop.conf.Configuration;
 import org.apache.hadoop.fs.Path;
 import java.io.IOException;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
+import java.util.Locale;
 import java.util.Set;
+import java.util.TreeSet;
 import org.apache.hadoop.mapreduce.Job;
 import org.apache.hadoop.mapreduce.Mapper;
 import org.apache.hadoop.mapreduce.Reducer;
@@ -32,7 +31,8 @@ public class Q3 {
 
             String[] words = value.toString().split("\\s+");  // Split the line into words
             for (String w : words) {
-                w = w.replaceAll("[^a-zA-Z0-9']+$", "").toLowerCase();  // Remove punctuation and convert to lowercase
+                // Remove punctuation from both ends and convert to lowercase (letters of any language are kept)
+                w = w.replaceAll("^[^\\p{L}\\p{N}]+|[^\\p{L}\\p{N}]+$", "").toLowerCase(Locale.ROOT);
                 if (!w.isEmpty()) {  // Ensure the word is not empty
                     word.set(w);  // Store the processed word
                     context.write(word, fileTag);  // Emit the word with its corresponding filename
@@ -44,7 +44,7 @@ public class Q3 {
     // Reducer class collects filenames for each word and combines them into a comma-separated list
     public static class WordFileReducer extends Reducer<Text, Text, Text, Text> {
         public void reduce(Text key, Iterable<Text> values, Context context) throws IOException, InterruptedException {
-            Set<String> fileSet = new HashSet<>();  // Store unique filenames
+            Set<String> fileSet = new TreeSet<>();  // Store unique filenames, always in the same order
 
             for (Text val : values) {
                 fileSet.add(val.toString());  // Add filenames to the set
